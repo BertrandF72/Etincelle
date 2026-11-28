@@ -553,7 +553,8 @@ var SECTOR_QUESTION = {
       + '</div>'
     );
     root.innerHTML = '<img src="'+getLogoURI()+'" alt="Étincelle" width="64" height="64" style="display:block;margin:18px auto 10px;border-radius:16px;">'
-      + '<div style="text-align:center;font-weight:700;font-size:22px;letter-spacing:.01em;color:var(--ink);margin-bottom:14px;">Étincelle</div>'
+      + '<div style="text-align:center;font-weight:700;font-size:22px;letter-spacing:.01em;color:var(--ink);margin-bottom:4px;">Étincelle</div>'
+      + '<div style="text-align:center;font-size:11px;color:var(--ink-faint);margin-bottom:12px;">version du 28/11 · sauvegarde des séances tout en bas de la page</div>'
       + '<h1 class="title">Qu\'est-ce qu\'on imagine aujourd\'hui ?</h1>'
       + '<div class="card">'
       + '<div class="field"><label>Sujet central (avec son article)</label><div class="input-row"><input type="text" id="f-subject" placeholder="ex. une bouteille de parfum" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" value="'+esc(homeDraft.subject)+'"></div></div>'
@@ -567,6 +568,16 @@ var SECTOR_QUESTION = {
       + '</div>'
       + (ids.length ? '<div class="stage-label" style="margin-top:16px;">Sujets créatifs précédents</div>'+list : '')
       + installCardHtml
+      + '<div class="card" style="margin-top:18px;">'
+      + '<div class="stage-label" style="margin-bottom:8px;">Sauvegarde de tes séances</div>'
+      + '<div style="font-size:13px;line-height:1.5;color:var(--ink-soft);margin-bottom:12px;">Tes séances ne sont gardées que dans ce navigateur. Sauvegarde-les dans un fichier (Fichiers, iCloud…) pour ne rien perdre.</div>'
+      + '<div style="display:flex;gap:10px;flex-wrap:wrap;">'
+      + '<button type="button" class="btn btn-primary" id="backup-btn"'+(ids.length?'':' disabled')+'>💾 Sauvegarder mes séances</button>'
+      + '<button type="button" class="btn btn-ghost" id="restore-btn">Restaurer une sauvegarde</button>'
+      + '</div>'
+      + '<input type="file" id="restore-file" accept=".json,application/json" style="display:none;">'
+      + '<div id="backup-msg" class="hint" style="margin-top:10px;"></div>'
+      + '</div>'
       + '<div class="bottombar"><span class="spacer"></span><button class="btn btn-primary" id="new-session" disabled>C\'est parti !</button></div>';
     function choose(level){ store.userLevel = level; saveStore(); render(); }
     document.getElementById('level-guide').addEventListener('click', function(){ choose('guide'); });
@@ -587,7 +598,64 @@ var SECTOR_QUESTION = {
     });
     root.querySelectorAll('[data-open]').forEach(function(b){ b.addEventListener('click', function(){ store.currentId=b.getAttribute('data-open'); persist(); }); });
     root.querySelectorAll('[data-del]').forEach(function(b){ b.addEventListener('click', function(){ delete store.sessions[b.getAttribute('data-del')]; saveStore(); renderHome(); }); });
+    wireBackup();
     syncLevelCardHeights();
+  }
+  function wireBackup(){
+    var msg=document.getElementById('backup-msg');
+    function say(t){ if(msg) msg.textContent=t; }
+    document.getElementById('backup-btn').addEventListener('click', function(){
+      var n=Object.keys(store.sessions).length; if(!n) return;
+      var payload={ app:'etincelle', version:1, exportedAt:Date.now(), userLevel:store.userLevel||null, sessions:store.sessions };
+      var json=JSON.stringify(payload);
+      var d=new Date(); var pad=function(x){ return (x<10?'0':'')+x; };
+      var name='etincelle-sauvegarde-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'.json';
+      var done=function(){ say('Sauvegarde créée : '+n+' séance(s).'); };
+      var fallback=function(){
+      try{
+        var file=new File([json], name, {type:'application/json'});
+        if(navigator.canShare && navigator.canShare({files:[file]})){
+          navigator.share({files:[file], title:'Sauvegarde Étincelle'}).then(done, function(e){ if(e && e.name!=='AbortError') say('Sauvegarde impossible : '+e.message); });
+          return;
+        }
+      }catch(e){}
+      try{
+        var blob=new Blob([json],{type:'application/json'});
+        var url=URL.createObjectURL(blob);
+        var a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click();
+        setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+        done();
+      }catch(e){ say('Sauvegarde impossible : '+e.message); }
+      };
+      if(window.claude && window.claude.use){
+        window.claude.use('downloads').then(function(dl){
+          if(!dl){ fallback(); return; }
+          dl.save({filename:name, data:json}).then(done, function(e){ if(!e || e.code!=='declined') say('Sauvegarde impossible : '+((e&&e.message)||'erreur')); });
+        }, fallback);
+      } else { fallback(); }
+    });
+    var fileInput=document.getElementById('restore-file');
+    document.getElementById('restore-btn').addEventListener('click', function(){ fileInput.click(); });
+    fileInput.addEventListener('change', function(){
+      var f=fileInput.files && fileInput.files[0]; if(!f) return;
+      var r=new FileReader();
+      r.onload=function(){
+        try{
+          var data=JSON.parse(r.result);
+          if(!data || data.app!=='etincelle' || !data.sessions || typeof data.sessions!=='object') throw new Error('fichier non reconnu');
+          var added=0;
+          Object.keys(data.sessions).forEach(function(id){
+            var inc=data.sessions[id], ex=store.sessions[id];
+            if(!ex || (inc.updatedAt||0) > (ex.updatedAt||0)){ store.sessions[id]=inc; added++; }
+          });
+          if(!store.userLevel && data.userLevel) store.userLevel=data.userLevel;
+          saveStore(); renderHome();
+          var m=document.getElementById('backup-msg'); if(m) m.textContent='Restauration terminée : '+added+' séance(s) récupérée(s).';
+        }catch(e){ say('Restauration impossible : '+e.message); }
+        fileInput.value='';
+      };
+      r.readAsText(f);
+    });
   }
   function syncLevelCardHeights(){
     var a = document.getElementById('level-guide');
