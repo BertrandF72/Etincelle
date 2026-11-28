@@ -566,6 +566,7 @@ var SECTOR_QUESTION = {
       + '<div class="hub-icon" style="flex:none;">'+iconSVG('solo',30)+'</div><div><h3 style="margin-bottom:2px;">Autonome'+badge('habitue')+'</h3><div class="hint" style="margin:0;">Pas besoin d\'explications, je connais l\'application.</div></div></div>'
       + '</div>'
       + (ids.length ? '<div class="stage-label" style="margin-top:16px;">Sujets créatifs précédents</div>'+list : '')
+      + installCardHtml
       + '<div class="card" style="margin-top:18px;">'
       + '<div class="stage-label" style="margin-bottom:8px;">Sauvegarde de tes séances</div>'
       + '<div style="font-size:13px;line-height:1.5;color:var(--ink-soft);margin-bottom:12px;">Tes séances ne sont gardées que dans ce navigateur. Sauvegarde-les dans un fichier (Fichiers, iCloud…) pour ne rien perdre.</div>'
@@ -576,7 +577,6 @@ var SECTOR_QUESTION = {
       + '<input type="file" id="restore-file" accept=".json,application/json" style="display:none;">'
       + '<div id="backup-msg" class="hint" style="margin-top:10px;"></div>'
       + '</div>'
-      + installCardHtml
       + '<div class="bottombar"><span class="spacer"></span><button class="btn btn-primary" id="new-session" disabled>C\'est parti !</button></div>';
     function choose(level){ store.userLevel = level; saveStore(); render(); }
     document.getElementById('level-guide').addEventListener('click', function(){ choose('guide'); });
