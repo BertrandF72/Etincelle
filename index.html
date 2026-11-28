@@ -553,8 +553,7 @@ var SECTOR_QUESTION = {
       + '</div>'
     );
     root.innerHTML = '<img src="'+getLogoURI()+'" alt="Étincelle" width="64" height="64" style="display:block;margin:18px auto 10px;border-radius:16px;">'
-      + '<div style="text-align:center;font-weight:700;font-size:22px;letter-spacing:.01em;color:var(--ink);margin-bottom:4px;">Étincelle</div>'
-      + '<div style="text-align:center;font-size:11px;color:var(--ink-faint);margin-bottom:12px;">version du 28/11 · sauvegarde des séances tout en bas de la page</div>'
+      + '<div style="text-align:center;font-weight:700;font-size:22px;letter-spacing:.01em;color:var(--ink);margin-bottom:14px;">Étincelle</div>'
       + '<h1 class="title">Qu\'est-ce qu\'on imagine aujourd\'hui ?</h1>'
       + '<div class="card">'
       + '<div class="field"><label>Sujet central (avec son article)</label><div class="input-row"><input type="text" id="f-subject" placeholder="ex. une bouteille de parfum" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" value="'+esc(homeDraft.subject)+'"></div></div>'
@@ -578,6 +577,7 @@ var SECTOR_QUESTION = {
       + '<input type="file" id="restore-file" accept=".json,application/json" style="display:none;">'
       + '<div id="backup-msg" class="hint" style="margin-top:10px;"></div>'
       + '</div>'
+      + '<div style="text-align:center;font-size:11px;color:var(--ink-faint);margin:14px 0 80px;">Version 11/2026</div>'
       + '<div class="bottombar"><span class="spacer"></span><button class="btn btn-primary" id="new-session" disabled>C\'est parti !</button></div>';
     function choose(level){ store.userLevel = level; saveStore(); render(); }
     document.getElementById('level-guide').addEventListener('click', function(){ choose('guide'); });
