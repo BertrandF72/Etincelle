@@ -610,6 +610,7 @@ var SECTOR_QUESTION = {
       var d=new Date(); var pad=function(x){ return (x<10?'0':'')+x; };
       var name='etincelle-sauvegarde-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'.json';
       var done=function(){ say('Sauvegarde créée : '+n+' séance(s).'); };
+      var fallback=function(){
       try{
         var file=new File([json], name, {type:'application/json'});
         if(navigator.canShare && navigator.canShare({files:[file]})){
@@ -624,6 +625,13 @@ var SECTOR_QUESTION = {
         setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
         done();
       }catch(e){ say('Sauvegarde impossible : '+e.message); }
+      };
+      if(window.claude && window.claude.use){
+        window.claude.use('downloads').then(function(dl){
+          if(!dl){ fallback(); return; }
+          dl.save({filename:name, data:json}).then(done, function(e){ if(!e || e.code!=='declined') say('Sauvegarde impossible : '+((e&&e.message)||'erreur')); });
+        }, fallback);
+      } else { fallback(); }
     });
     var fileInput=document.getElementById('restore-file');
     document.getElementById('restore-btn').addEventListener('click', function(){ fileInput.click(); });
